@@ -86,6 +86,20 @@ Deferred:
 
 ## Recurring Review
 
+## 0.9.9 - 2026-12-06
+
+Reviewed upstream through `280d2a499be52790aa6d73997e29ccb03fb5cf25`.
+Selectively ported `3a621b1eaf3daab533616778ee620e22f0292ba8`: classify
+embedded authentication, rate-limit and invalid-request errors when the HTTP
+status is successful or absent. Existing explicit HTTP, authorization, region
+and model-unavailable classifications retain priority. Rate-limit retry delay
+is preserved. No network destinations or credential handling were added.
+
+Registered a fail-closed vendor adaptation and updated the adapted HTTP-file
+hash. The base snapshot, pristine download sizes/hashes and source inventory
+remain unchanged. Deferred upstream platform, installer and UI rewrites and
+EAC trust migration; no claim of live EAC connectivity or issue #19 resolution.
+
 ## 0.9.8 - 2026-11-27
 
 Reviewed upstream through `e72860ed266851465516e761fa021cfbccb0be87`.

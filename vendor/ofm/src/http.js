@@ -131,6 +131,16 @@ export function classifyFailure(status, payload, retryAfterMs) {
   if (type === 'ModelError' || /model is unavailable|not supported/.test(flat)) {
     return new UpstreamError(message, CODE.server, { status, type, unavailable: true })
   }
+  const statusCarriesNoVerdict = status === undefined || status === null || (status >= 200 && status < 300)
+  if (statusCarriesNoVerdict && type === 'rate_limit_error') {
+    return new UpstreamError(message, CODE.quota, { status, type, providerRetryAfterMs: retryAfterMs })
+  }
+  if (statusCarriesNoVerdict && type === 'authentication_error') {
+    return new UpstreamError(message, CODE.credential, { status, type })
+  }
+  if (statusCarriesNoVerdict && type === 'invalid_request_error') {
+    return new UpstreamError(message, CODE.client, { status, type })
+  }
   // 4xx is the request's own fault: replaying the identical body reproduces the
   // identical refusal, so it stays outside the harness's retryable set — which
   // is why SERVER (retryable) must not be the fallback for it. 408 and 425 are

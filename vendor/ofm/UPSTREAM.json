@@ -559,6 +559,12 @@
       "originalSha256": "3fcacbe793755d5101d9a331d35cd868d020a3f26b9d359bd2adfee968673169",
       "sha256": "d4cb98f71ba689d00738949fa6b90238470b48b0515fa0c1e6b04c2d81356999",
       "reason": "Port upstream 36734a8: count ordinary data/image_url tool-schema fields in continuation size estimates while discounting inline images."
+    },
+    {
+      "path": "src/http.js",
+      "originalSha256": "2afb523e410495c1af90105a1c2e9732a34fd306cf7b3829621836f48b866b83",
+      "sha256": "949ce2ff23e1379a983a4af1505d4f3429d6e560bfd1600f973f1aef60028b8b",
+      "reason": "Port upstream 3a621b1: classify embedded rate-limit, authentication and invalid-request errors without overriding explicit HTTP or authorization verdicts."
     }
   ]
 }

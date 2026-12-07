@@ -442,6 +442,17 @@ its local API boundary was represented by the documented fixture.
 EAC and account channels remain optional local-service integration, not native
 Magpie login implementations. GUI click flows were not exercised; CLI login
 and prompts were exercised through the same plugin host.
+# 0.9.9 release validation (2026-12-06)
+
+- `npm run check` passed; `npm test`: 285 passed, 0 failed, 2 skipped on Node 24.
+- Five new tests cover three embedded error types across successful/missing
+  statuses, explicit HTTP precedence, retry delays, authorization, region and
+  model-unavailable semantics. Three tests failed before the port.
+- Verified the vendor adaptation reproduces the committed file and rejects
+  reapplication; all vendor file hashes and unadapted file sizes match.
+- No real accounts or live Magpie UI were used; optional original-channel
+  fixtures remain skipped, and EAC migration/connectivity remains unverified.
+
 # 0.9.8 release validation (2026-11-27)
 
 - `npm run check` passed; `npm test`: 280 passed, 0 failed, 2 skipped on Node 24.
