@@ -86,6 +86,21 @@ Deferred:
 
 ## Recurring Review
 
+## 0.9.10 - 2026-12-10
+
+Reviewed upstream through `5dbc301dfbb0fbee3606f14e5aa5532dceafa6c7`.
+Selectively ported upstream `f69e784`: classify in-band 4xx values and TRAE
+`EntryTooBig`/body-size messages as non-retryable client errors when HTTP
+status is absent or successful. Explicit HTTP failures and Magpie-specific
+authorization, region, quota and unavailable-model meanings retain priority;
+408/425 remain retryable. The focused regression test covers error statuses,
+body-size phrases and those precedence rules. No network destinations,
+credentials or channel bundles changed.
+
+Recorded the adapted `src/http.js` hash and registered a fail-closed vendor
+patch. The pinned base snapshot and pristine source inventory are unchanged.
+Deferred the upstream's broad channel, desktop, UI and plugin-platform changes.
+
 ## 0.9.9 - 2026-12-06
 
 Reviewed upstream through `280d2a499be52790aa6d73997e29ccb03fb5cf25`.

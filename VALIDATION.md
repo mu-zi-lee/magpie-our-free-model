@@ -444,6 +444,19 @@ Magpie login implementations. GUI click flows were not exercised; CLI login
 and prompts were exercised through the same plugin host.
 # 0.9.9 release validation (2026-12-06)
 
+# 0.9.10 release validation (2026-12-10)
+
+- Focused embedded-error tests pass: 6/6, covering TRAE 413/body-size and 422
+  errors, retryable 408/425/5xx, explicit HTTP precedence, and Magpie-specific
+  authorization/region meanings. The new body-limit regression failed before
+  the port and passes after it.
+- `npm run check` passed; `npm test`: 286 passed, 0 failed, 2 skipped.
+- Sequential vendor adaptations reproduce the exact committed file, reject
+  reapplication and match the recorded SHA-256; no channel bundle, credential
+  path, network destination or runtime download changed.
+- No real accounts or live Magpie UI were used; optional original-channel
+  fixtures remain skipped.
+
 - `npm run check` passed; `npm test`: 285 passed, 0 failed, 2 skipped on Node 24.
 - Five new tests cover three embedded error types across successful/missing
   statuses, explicit HTTP precedence, retry delays, authorization, region and

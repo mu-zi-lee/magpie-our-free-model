@@ -33,3 +33,22 @@ test('specific authorization, region and unavailable-model meanings are preserve
   assert.equal(unavailable.unavailable, true);
   assert.equal(classifyFailure(200, { type: 'unrecognized', message: 'fixture refusal' }).code, CODE.server);
 });
+
+test('embedded TRAE body limits and 4xx do not enter server retry paths', () => {
+  for (const status of [undefined, null, 200, 201]) {
+    for (const message of ['Error code: 413', 'EntryTooBig', 'Request Entity Too Large', 'Payload Too Large']) {
+      const error = classifyFailure(status, { error: { code: 3003, message } });
+      assert.equal(error.code, CODE.client);
+      assert.equal(error.status, 413);
+    }
+    const invalid = classifyFailure(status, { error: { code: 3003, message: 'Error code: 422 invalid body' } });
+    assert.equal(invalid.code, CODE.client);
+    assert.equal(invalid.status, 422);
+    for (const message of ['Error code: 408', 'Error code: 425', 'Error code: 503', 'code=3003 temporary failure']) {
+      assert.equal(classifyFailure(status, { message }).code, CODE.server);
+    }
+  }
+  assert.equal(classifyFailure(503, { message: 'EntryTooBig' }).code, CODE.server);
+  assert.equal(classifyFailure(200, { type: 'RegionError', message: 'EntryTooBig' }).code, CODE.region);
+  assert.equal(classifyFailure(200, { type: 'AuthorizationRequired', message: 'EntryTooBig' }).code, CODE.authorization);
+});
