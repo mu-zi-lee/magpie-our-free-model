@@ -86,6 +86,20 @@ Deferred:
 
 ## Recurring Review
 
+## Vendor Reproduction Fix - 2026-12-13
+
+Reviewed upstream through `6f186d8db0539f7deb2cc53808619790c9d0f49f`.
+Fixed the local embedded-error generator: 0.9.10 had inadvertently replaced
+the base 0.9.9 adaptation with an incremental-only patch, although the vendor
+pipeline supplies pristine pinned source. The generator now applies both
+reviewed adaptations in one pass. A regression verifies the pristine source
+SHA-256, exact runtime reproduction and rejection of changed/repeated anchors.
+Runtime bytes, version, base pin, download sizes and hashes are unchanged.
+
+Deferred upstream NVIDIA/Star-gate and local-hub additions, Responses pairing,
+egress changes and the broader non-SSE deadline rewrite pending focused
+compatibility validation. No new upstream runtime code was imported this run.
+
 ## 0.9.10 - 2026-12-10
 
 Reviewed upstream through `5dbc301dfbb0fbee3606f14e5aa5532dceafa6c7`.

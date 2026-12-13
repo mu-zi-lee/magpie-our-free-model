@@ -1,6 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import { patchEmbeddedErrors } from '../scripts/ofm-embedded-error-patch.mjs';
 import { classifyFailure, CODE } from '../vendor/ofm/src/http.js';
+
+test('vendor patch reproduces the runtime from the pinned original bytes', () => {
+  const runtime = fs.readFileSync(new URL('../vendor/ofm/src/http.js', import.meta.url), 'utf8');
+  const manifest = JSON.parse(fs.readFileSync(new URL('../vendor/ofm/UPSTREAM.json', import.meta.url), 'utf8'));
+  const start = runtime.indexOf('  const statusCarriesNoVerdict');
+  const end = runtime.indexOf("  // 4xx is the request's own fault:", start);
+  assert.ok(start > 0 && end > start);
+  const original = runtime.slice(0, start) + runtime.slice(end);
+  const digest = content => crypto.createHash('sha256').update(content).digest('hex');
+  assert.equal(digest(original), manifest.files.find(row => row.path === 'src/http.js').sha256);
+  assert.equal(patchEmbeddedErrors(original), runtime);
+  assert.throws(() => patchEmbeddedErrors(runtime), /anchor changed/);
+  assert.throws(() => patchEmbeddedErrors(original.replace("  // 4xx is the request's own fault:", '// missing anchor:')), /anchor changed/);
+});
 
 for (const [type, code] of [
   ['authentication_error', CODE.credential],

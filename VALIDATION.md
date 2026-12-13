@@ -442,7 +442,17 @@ its local API boundary was represented by the documented fixture.
 EAC and account channels remain optional local-service integration, not native
 Magpie login implementations. GUI click flows were not exercised; CLI login
 and prompts were exercised through the same plugin host.
-# 0.9.9 release validation (2026-12-06)
+# Vendor reproduction correction (2026-12-13)
+
+- `npm run check` passed; `npm test`: 287 passed, 0 failed, 2 skipped.
+- No live provider accounts were used; optional original-channel fixtures
+  remain skipped. This does not establish live EAC connectivity.
+- Added a regression checking the original HTTP source against the recorded
+  pristine SHA-256, then reproducing the runtime with the full vendor patch.
+- Corrected the 0.9.10 generator, which accepted already-adapted source instead
+  of the pristine source used by `scripts/vendor-ofm.mjs`. The earlier claim
+  of sequential reproduction did not validate that actual pipeline input.
+- Runtime contents, all download hashes and plugin version are unchanged.
 
 # 0.9.10 release validation (2026-12-10)
 
@@ -451,11 +461,13 @@ and prompts were exercised through the same plugin host.
   authorization/region meanings. The new body-limit regression failed before
   the port and passes after it.
 - `npm run check` passed; `npm test`: 286 passed, 0 failed, 2 skipped.
-- Sequential vendor adaptations reproduce the exact committed file, reject
-  reapplication and match the recorded SHA-256; no channel bundle, credential
-  path, network destination or runtime download changed.
+- Incremental application to the 0.9.9 runtime reproduced the committed file.
+  This did not validate the pristine-source vendor pipeline; see the correction
+  above. No channel bundle, credential path, network destination or download changed.
 - No real accounts or live Magpie UI were used; optional original-channel
   fixtures remain skipped.
+
+# 0.9.9 release validation (2026-12-06)
 
 - `npm run check` passed; `npm test`: 285 passed, 0 failed, 2 skipped on Node 24.
 - Five new tests cover three embedded error types across successful/missing
