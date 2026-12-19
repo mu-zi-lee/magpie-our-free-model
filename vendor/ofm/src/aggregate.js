@@ -49,7 +49,7 @@
  * @module src/aggregate.js
  */
 
-import { CODE, UpstreamError, classifyFailure, classifyStreamFailure, readHead, readSse, replayStream, sniffBody, transportCause } from './http.js'
+import { CODE, UpstreamError, classifyFailure, readHead, readRemainder, readSse, replayStream, sniffBody, transportCause } from './http.js'
 import { egressFetch } from './egress.js'
 import { chatEndpoint, defaultHeaders, getProvider, modelsEndpoint, providerModelId } from './providers/index.js'
 import { displayModelName } from './catalog.js'
@@ -557,20 +557,7 @@ export async function postAggregateStreamed({ config, providerId, modelId, body,
 
   // A provider that answered a stream request with one JSON document. Fold the
   // whole answer in, then emit the frame sequence its wire's decoder expects.
-  let rawText = head.text
-  if (!head.done) {
-    try {
-      while (true) {
-        const row = await head.reader.read()
-        if (row.done) break
-        if (row.value !== undefined) rawText += head.decoder.decode(row.value, { stream: true })
-      }
-    } catch (error) {
-      await head.reader.cancel().catch(() => {})
-      throw classifyStreamFailure(error, signal)
-    }
-  }
-  rawText += head.decoder.decode()
+  const rawText = head.done ? head.text : await readRemainder(head, signal, timeoutMs)
   let payload
   try {
     payload = JSON.parse(redact(rawText, resolved.apiKey))

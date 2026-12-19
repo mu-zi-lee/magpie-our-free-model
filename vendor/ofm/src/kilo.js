@@ -19,7 +19,7 @@
  * @module src/kilo.js
  */
 
-import { CODE, UpstreamError, classifyFailure, classifyStreamFailure, readHead, readSse, replayStream, sniffBody, transportCause } from './http.js'
+import { CODE, UpstreamError, classifyFailure, readHead, readRemainder, readSse, replayStream, sniffBody, transportCause } from './http.js'
 import { egressFetch } from './egress.js'
 
 const LISTING_TIMEOUT_MS = 15000
@@ -113,20 +113,7 @@ export async function postKiloStreamed({ body, signal, onData, timeoutMs = TURN_
 
   // A gateway that answered a stream request with one JSON document: fold the
   // whole answer into a single payload for the reader, as the other lanes do.
-  let text = head.text
-  if (!head.done) {
-    try {
-      while (true) {
-        const row = await head.reader.read()
-        if (row.done) break
-        if (row.value !== undefined) text += head.decoder.decode(row.value, { stream: true })
-      }
-    } catch (error) {
-      await head.reader.cancel().catch(() => {})
-      throw classifyStreamFailure(error, signal)
-    }
-  }
-  text += head.decoder.decode()
+  const text = head.done ? head.text : await readRemainder(head, signal, timeoutMs)
   let payload
   try { payload = JSON.parse(text) } catch {
     throw new UpstreamError(`unexpected non-stream response: ${text.slice(0, 200)}`, CODE.server, { status: response.status })

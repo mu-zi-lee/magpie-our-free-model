@@ -86,6 +86,21 @@ Deferred:
 
 ## Recurring Review
 
+## 0.9.11 - 2026-12-19
+
+Reviewed upstream through `96220a905d7a3fd5889b6c4530549dc006a430f5`.
+Selectively ported the non-SSE remainder idle deadline from upstream `5f624e2`
+and its robustness follow-up `1c65bff`. The shared reader now protects the
+anonymous, aggregate, Kilo and EAC JSON fallback paths after the initial body
+sniff, renews only on non-empty bytes, and releases the reader without awaiting
+a potentially stalled cancellation. Existing per-turn timeout settings,
+UTF-8 decoding, SSE handling and error classifications are preserved.
+
+The broader upstream rewrite was not imported. DSH-specific NVIDIA/Star-gate,
+local hub, account/channel management, desktop and installer changes remain
+deferred. The pinned vendor snapshot and pristine source inventory are unchanged;
+the four local source adaptations and Kilo diagnostics generator are recorded.
+
 ## Vendor Reproduction Fix - 2026-12-13
 
 Reviewed upstream through `6f186d8db0539f7deb2cc53808619790c9d0f49f`.

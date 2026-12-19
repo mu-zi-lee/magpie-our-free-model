@@ -3,18 +3,46 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { patchEmbeddedErrors } from '../scripts/ofm-embedded-error-patch.mjs';
+import { patchHttpBodyDeadline } from '../scripts/ofm-body-deadline-patch.mjs';
 import { classifyFailure, CODE } from '../vendor/ofm/src/http.js';
 
 test('vendor patch reproduces the runtime from the pinned original bytes', () => {
   const runtime = fs.readFileSync(new URL('../vendor/ofm/src/http.js', import.meta.url), 'utf8');
   const manifest = JSON.parse(fs.readFileSync(new URL('../vendor/ofm/UPSTREAM.json', import.meta.url), 'utf8'));
-  const start = runtime.indexOf('  const statusCarriesNoVerdict');
+  let original = runtime;
+  const start = original.indexOf('  const statusCarriesNoVerdict');
   const end = runtime.indexOf("  // 4xx is the request's own fault:", start);
   assert.ok(start > 0 && end > start);
-  const original = runtime.slice(0, start) + runtime.slice(end);
+  original = original.slice(0, start) + original.slice(end);
+  const helperStart = original.indexOf('function cancelBodyRead(reader)');
+  const helperEnd = original.indexOf('/**\n * Turn a head that was already read', helperStart);
+  assert.ok(helperStart > 0 && helperEnd > helperStart);
+  original = original.slice(0, helperStart) + original.slice(helperEnd);
+  const remainderStart = original.indexOf('export async function readRemainder(head, signal, timeoutMs = 300000)');
+  const remainderEnd = original.indexOf('\n}\n\n/**', remainderStart) + 2;
+  assert.ok(remainderStart > 0 && remainderEnd > remainderStart);
+  original = original.slice(0, remainderStart) + `async function readRemainder(head, signal) {
+  let text = head.text
+  try {
+    if (!head.done) {
+      while (true) {
+        const row = await head.reader.read()
+        if (row.done) break
+        if (row.value !== undefined) text += head.decoder.decode(row.value, { stream: true })
+      }
+    }
+  } catch (error) {
+    await head.reader.cancel().catch(() => {})
+    throw classifyStreamFailure(error, signal)
+  }
+  return text + head.decoder.decode()
+}` + original.slice(remainderEnd);
+  original = original.replace(
+    'const text = head.done ? head.text : await readRemainder(head, signal, timeoutMs)',
+    'const text = head.done ? head.text : await readRemainder(head, signal)');
   const digest = content => crypto.createHash('sha256').update(content).digest('hex');
   assert.equal(digest(original), manifest.files.find(row => row.path === 'src/http.js').sha256);
-  assert.equal(patchEmbeddedErrors(original), runtime);
+  assert.equal(patchEmbeddedErrors(patchHttpBodyDeadline(original)), runtime);
   assert.throws(() => patchEmbeddedErrors(runtime), /anchor changed/);
   assert.throws(() => patchEmbeddedErrors(original.replace("  // 4xx is the request's own fault:", '// missing anchor:')), /anchor changed/);
 });

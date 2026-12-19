@@ -295,6 +295,39 @@ async function headRead(reader, signal, deadline) {
   }
 }
 
+function cancelBodyRead(reader) {
+  try { void Promise.resolve(reader.cancel()).catch(() => {}) } catch { /* already closed */ }
+  try { reader.releaseLock?.() } catch { /* preserve the original failure */ }
+}
+
+async function readBodyChunk(reader, signal, timeoutMs) {
+  if (signal?.aborted) throw new UpstreamError('request aborted', CODE.aborted)
+  const timeout = () => new UpstreamError('our-free-model: upstream sent no bytes before its deadline', CODE.timeout)
+  const deadline = Date.now() + timeoutMs
+  let timer
+  let onAbort
+  const halted = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(timeout()), timeoutMs)
+    timer.unref?.()
+    onAbort = () => reject(new UpstreamError('request aborted', CODE.aborted))
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
+  const next = async () => {
+    while (true) {
+      const row = await reader.read()
+      if (signal?.aborted) throw new UpstreamError('request aborted', CODE.aborted)
+      if (row.done || row.value?.byteLength) return row
+      if (Date.now() >= deadline) throw timeout()
+    }
+  }
+  try {
+    return await Promise.race([next(), halted])
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', onAbort)
+  }
+}
+
 /**
  * Turn a head that was already read, plus the reader that follows it, back into
  * one byte stream. Shared with the co-paid lane's poster (`src/eac.js`).
@@ -326,21 +359,20 @@ export function replayStream(head) {
  * Continues on the decoder the head used, so a character split across the sniff
  * boundary still decodes.
  */
-async function readRemainder(head, signal) {
+export async function readRemainder(head, signal, timeoutMs = 300000) {
   let text = head.text
   try {
-    if (!head.done) {
-      while (true) {
-        const row = await head.reader.read()
-        if (row.done) break
-        if (row.value !== undefined) text += head.decoder.decode(row.value, { stream: true })
-      }
+    while (!head.done) {
+      const row = await readBodyChunk(head.reader, signal, timeoutMs)
+      if (row.done) break
+      text += head.decoder.decode(row.value, { stream: true })
     }
+    head.reader.releaseLock()
+    return text + head.decoder.decode()
   } catch (error) {
-    await head.reader.cancel().catch(() => {})
+    cancelBodyRead(head.reader)
     throw classifyStreamFailure(error, signal)
   }
-  return text + head.decoder.decode()
 }
 
 /**
@@ -404,7 +436,7 @@ export async function postStreamed({ path, body, session, requestId, attribution
     return { status: response.status, headers: response.headers }
   }
 
-  const text = head.done ? head.text : await readRemainder(head, signal)
+  const text = head.done ? head.text : await readRemainder(head, signal, timeoutMs)
   if (shape !== 'json') {
     // Same front-proxy trap as the co-paid lane's poster (issue #63): a 200
     // body of markup is a WAF/CDN page, and replaying the identical request

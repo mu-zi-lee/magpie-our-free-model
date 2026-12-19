@@ -28,7 +28,7 @@ import { Readable } from 'node:stream'
 // Web-stream adapter: http.js's readHead/readSse speak getReader(), so the
 // node:http response is converted into a proper WHATWG ReadableStream.
 import { ReadableStream } from 'node:stream/web'
-import { CODE, UpstreamError, classifyFailure, classifyStreamFailure, readHead, readSse, replayStream, sniffBody, transportCause } from './http.js'
+import { CODE, UpstreamError, classifyFailure, readHead, readRemainder, readSse, replayStream, sniffBody, transportCause } from './http.js'
 import { readEacUser } from './eac-user.js'
 
 const LISTING_TIMEOUT_MS = 15000
@@ -243,20 +243,7 @@ export async function postSealedStreamed({ credential, body, signal, onData, tim
 
   // A relay that answered a stream request with one JSON document: fold the
   // whole answer into a single payload for the reader, as the free lane does.
-  let text = head.text
-  if (!head.done) {
-    try {
-      while (true) {
-        const row = await head.reader.read()
-        if (row.done) break
-        if (row.value !== undefined) text += head.decoder.decode(row.value, { stream: true })
-      }
-    } catch (error) {
-      await head.reader.cancel().catch(() => {})
-      throw classifyStreamFailure(error, signal)
-    }
-  }
-  text += head.decoder.decode()
+  const text = head.done ? head.text : await readRemainder(head, signal, timeoutMs)
   let payload
   try { payload = JSON.parse(text) } catch {
     // A 200 whose body is not JSON is a hop speaking for the relay. Markup
