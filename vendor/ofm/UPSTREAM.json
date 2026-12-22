@@ -461,7 +461,7 @@
     {
       "path": "src/kilo.js",
       "originalSha256": "8ece253a9ae295973103e72473b6812c2024fa26f48830295cdc7cfb56a22018",
-      "sha256": "f48cccd52b6d2340d304ae6e33734b7e1ecfc46774df6af0743731132a002bfb",
+      "sha256": "426feef531717559f72cec034ef341911e9d15af71823758daa0b973fbcf22d0",
       "reason": "Expose concise provider diagnostics from Kilo metadata.raw while retaining the existing error classification. Share the bounded non-SSE body remainder reader."
     },
     {
@@ -563,19 +563,19 @@
     {
       "path": "src/http.js",
       "originalSha256": "2afb523e410495c1af90105a1c2e9732a34fd306cf7b3829621836f48b866b83",
-      "sha256": "9ef7df209b49e86e75029b0b1f986e6839d66055e8bb926f3af29463a6d2639a",
+      "sha256": "fcedbea563eb8dc7727b7ddbc8f8635fee2518a83e16011ba84dddb502569a46",
       "reason": "Port upstream 3a621b1: classify embedded rate-limit, authentication and invalid-request errors without overriding explicit HTTP or authorization verdicts. Port upstream f69e784 TRAE embedded 4xx and EntryTooBig body-limit classification without overriding explicit statuses, authorization, region, quota or model-unavailable verdicts. Port upstream 5f624e2 and 1c65bff: enforce idle deadlines for non-SSE response remainders."
     },
     {
       "path": "src/aggregate.js",
       "originalSha256": "94ecce3159837f62db7727319263656e8b60a2fcc9c72379444b9d6f9fd380e4",
-      "sha256": "573df56e35fd4405c2e593b5bae61e53bec7227cac9e29d8e077dff417c4d6cd",
+      "sha256": "ec19b6f5513dd97e5e5c28efb62b591ae8f9f2b060c6bbeb02048c20ec63ce28",
       "reason": "Share the bounded non-SSE body remainder reader."
     },
     {
       "path": "src/eac.js",
       "originalSha256": "e9d9b69dfb2074537c645a6213dfc04762f23d5d51267d1086dfc07f1b76fc86",
-      "sha256": "875d77589e0d0f05273a67c396c3a5a9f8d2a1e383a8d92f5f0364caa8d278b6",
+      "sha256": "9377212bdd32dac9f32dbd687c5057b23b5719c34860bc234785eadba3114fc7",
       "reason": "Share the bounded non-SSE body remainder reader."
     }
   ]

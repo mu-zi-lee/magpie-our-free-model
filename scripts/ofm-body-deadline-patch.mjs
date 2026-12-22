@@ -108,7 +108,7 @@ export function replayStream(head) {`, 'HTTP body reader');
   updated = replaceOnce(updated, oldRemainder, newRemainder, 'HTTP remainder');
   updated = replaceOnce(updated,
     'const text = head.done ? head.text : await readRemainder(head, signal)',
-    'const text = head.done ? head.text : await readRemainder(head, signal, timeoutMs)',
+    'const text = await readRemainder(head, signal, timeoutMs)',
     'HTTP remainder call');
   return updated;
 }
@@ -129,7 +129,7 @@ const modules = {
     }
   }
   rawText += head.decoder.decode()`,
-    to: '  const rawText = head.done ? head.text : await readRemainder(head, signal, timeoutMs)',
+    to: '  const rawText = await readRemainder(head, signal, timeoutMs)',
     variable: 'rawText',
   },
   'eac.js': {
@@ -147,7 +147,7 @@ const modules = {
     }
   }
   text += head.decoder.decode()`,
-    to: '  const text = head.done ? head.text : await readRemainder(head, signal, timeoutMs)',
+    to: '  const text = await readRemainder(head, signal, timeoutMs)',
     variable: 'text',
   },
   'kilo.js': {
@@ -165,7 +165,7 @@ const modules = {
     }
   }
   text += head.decoder.decode()`,
-    to: '  const text = head.done ? head.text : await readRemainder(head, signal, timeoutMs)',
+    to: '  const text = await readRemainder(head, signal, timeoutMs)',
     variable: 'text',
   },
 };

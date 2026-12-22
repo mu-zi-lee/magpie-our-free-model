@@ -243,7 +243,7 @@ export async function postSealedStreamed({ credential, body, signal, onData, tim
 
   // A relay that answered a stream request with one JSON document: fold the
   // whole answer into a single payload for the reader, as the free lane does.
-  const text = head.done ? head.text : await readRemainder(head, signal, timeoutMs)
+  const text = await readRemainder(head, signal, timeoutMs)
   let payload
   try { payload = JSON.parse(text) } catch {
     // A 200 whose body is not JSON is a hop speaking for the relay. Markup

@@ -38,6 +38,16 @@ test('remainder idle timeout renews on bytes and preserves split UTF-8', async (
   assert.equal(stream.locked, false);
 });
 
+test('completed sniff releases its reader and flushes a trailing partial character', async () => {
+  const stream = new ReadableStream({
+    start(controller) { controller.enqueue(Buffer.from([...Buffer.from('{"x":"ok"}'), 0xe2])); controller.close(); },
+  });
+  const head = await readHead(stream, 4096, { timeoutMs: 100 });
+  assert.equal(head.done, true);
+  assert.equal(await readRemainder(head, undefined, 30), '{"x":"ok"}�');
+  assert.equal(stream.locked, false);
+});
+
 test('empty chunks do not renew the remainder deadline', async () => {
   let timer;
   const stream = new ReadableStream({

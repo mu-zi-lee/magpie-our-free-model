@@ -113,7 +113,7 @@ export async function postKiloStreamed({ body, signal, onData, timeoutMs = TURN_
 
   // A gateway that answered a stream request with one JSON document: fold the
   // whole answer into a single payload for the reader, as the other lanes do.
-  const text = head.done ? head.text : await readRemainder(head, signal, timeoutMs)
+  const text = await readRemainder(head, signal, timeoutMs)
   let payload
   try { payload = JSON.parse(text) } catch {
     throw new UpstreamError(`unexpected non-stream response: ${text.slice(0, 200)}`, CODE.server, { status: response.status })

@@ -436,7 +436,7 @@ export async function postStreamed({ path, body, session, requestId, attribution
     return { status: response.status, headers: response.headers }
   }
 
-  const text = head.done ? head.text : await readRemainder(head, signal, timeoutMs)
+  const text = await readRemainder(head, signal, timeoutMs)
   if (shape !== 'json') {
     // Same front-proxy trap as the co-paid lane's poster (issue #63): a 200
     // body of markup is a WAF/CDN page, and replaying the identical request

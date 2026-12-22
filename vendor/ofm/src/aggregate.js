@@ -557,7 +557,7 @@ export async function postAggregateStreamed({ config, providerId, modelId, body,
 
   // A provider that answered a stream request with one JSON document. Fold the
   // whole answer in, then emit the frame sequence its wire's decoder expects.
-  const rawText = head.done ? head.text : await readRemainder(head, signal, timeoutMs)
+  const rawText = await readRemainder(head, signal, timeoutMs)
   let payload
   try {
     payload = JSON.parse(redact(rawText, resolved.apiKey))

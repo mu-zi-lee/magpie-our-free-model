@@ -38,7 +38,7 @@ test('vendor patch reproduces the runtime from the pinned original bytes', () =>
   return text + head.decoder.decode()
 }` + original.slice(remainderEnd);
   original = original.replace(
-    'const text = head.done ? head.text : await readRemainder(head, signal, timeoutMs)',
+    'const text = await readRemainder(head, signal, timeoutMs)',
     'const text = head.done ? head.text : await readRemainder(head, signal)');
   const digest = content => crypto.createHash('sha256').update(content).digest('hex');
   assert.equal(digest(original), manifest.files.find(row => row.path === 'src/http.js').sha256);

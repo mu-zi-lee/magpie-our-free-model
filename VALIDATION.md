@@ -445,11 +445,12 @@ and prompts were exercised through the same plugin host.
 # 0.9.11 release validation (2026-12-19)
 
 - Non-SSE remainder tests cover idle timeout, timeout renewal on bytes, split
-  UTF-8, empty chunks, abort classification and a cancellation that never settles.
+  UTF-8, complete-head decoder flush/reader release, empty chunks, abort
+  classification and a cancellation that never settles.
 - From commit `9e6121802ab5b87e379a07141e94e36482809147`'s pristine four source
   files, the body-deadline/Kilo diagnostic patches reproduce the committed
   HTTP, aggregate, EAC and Kilo runtime files byte-for-byte.
-- `npm run check` passed; `npm test`: 291 passed, 0 failed, 2 skipped.
+- `npm run check` passed; `npm test`: 292 passed, 0 failed, 2 skipped.
 - No live provider accounts or UI were used; optional original-channel fixtures
   remain skipped.
 
