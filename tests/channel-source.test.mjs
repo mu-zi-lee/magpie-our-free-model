@@ -85,6 +85,32 @@ test('anchor-bearing bundle: runtime loads a patched sibling and the pristine pi
 });
 
 
+test('ZCode coding-plan catalog patch accepts pool keys and keeps the pristine pin intact', async t => {
+  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ofm-channels-zcode-'));
+  t.after(() => fs.rm(dataDir, { recursive: true, force: true }));
+  const businessPath = 'packages/standalone/channels/business.mjs';
+  const pristine = await fs.readFile(new URL('../vendor/ofm/packages/standalone/channels/business.mjs', import.meta.url));
+  const contents = Object.fromEntries(CHANNEL_FILES.map(file => [file.path,
+    file.path === businessPath ? pristine : Buffer.from(`fixture ${file.path}`)]));
+  const dependencies = {
+    files: CHANNEL_FILES.map(file => ({ ...file, bytes: contents[file.path].length,
+      sha256: crypto.createHash('sha256').update(contents[file.path]).digest('hex') })),
+    async fetch(url) {
+      const file = CHANNEL_FILES.find(file => url === `https://raw.githubusercontent.com/Ebony-Vinyl/dsh-our-free-model/${CHANNEL_COMMIT}/${file.path}`);
+      return new Response(contents[file.path]);
+    },
+  };
+  const url = await channelBusinessUrl({ dataDir }, dependencies);
+  assert.ok(url.endsWith('/packages/standalone/channels/business.workbuddy-gated.mjs'));
+  const directory = path.join(dataDir, 'runtime', `channels-${CHANNEL_COMMIT}`);
+  const gated = await fs.readFile(path.join(directory, 'packages/standalone/channels/business.workbuddy-gated.mjs'), 'utf8');
+  assert.match(gated, /isReady: async \(\) => \{\s*if \(await zcode\.current\(\) !== void 0\) return true;/);
+  assert.match(gated, /pool\.getAvailableAccount\(ZCODE\.id, ''\)/);
+  assert.match(gated, /coding_plan_key_bigmodel/);
+  assert.match(gated, /coding_plan_key_zai/);
+  assert.deepEqual(await fs.readFile(path.join(directory, businessPath)), pristine);
+});
+
 test('channel cache corruption is repaired; wrong size/hash never produces a loadable module', async t => {
   const f = await fixture(t);
   const directory = await installChannelSource(f.dataDir, f.dependencies);

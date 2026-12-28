@@ -136,6 +136,33 @@ export async function installChannelSource(dataDir, dependencies = {}) {
 // `dependencies.logger` lets callers and tests capture it.
 const GATED_BASENAME = 'business.workbuddy-gated.mjs';
 
+// The pinned upstream channel bundle gates ZCode's model catalog on
+// `zcode.current()`, which only accepts full start-plan OAuth credentials
+// (`zcode_jwt` + `device_mid`). Accounts holding only a coding-plan key
+// (`coding_plan_key_bigmodel` / `coding_plan_key_zai`) pass `account.test` and
+// inference, but `ZcodeAdapter.ready()` stays false so `zcode/*` never enters
+// the unified catalog. Accept coding-plan keys from the account pool too.
+const ZCODE_READY_BEFORE = '    isReady: async () => await zcode.current() !== void 0,';
+const ZCODE_READY_AFTER = [
+  '    // 就绪判据 = 完整 OAuth 凭据（start-plan），或账号池内可用的 coding-plan 密钥。',
+  '    isReady: async () => {',
+  '      if (await zcode.current() !== void 0) return true;',
+  "      const available = await pool.getAvailableAccount(ZCODE.id, '');",
+  '      const credential = available?.credential;',
+  "      return (typeof credential?.coding_plan_key_bigmodel === 'string' && credential.coding_plan_key_bigmodel.length > 0) ||",
+  "        (typeof credential?.coding_plan_key_zai === 'string' && credential.coding_plan_key_zai.length > 0);",
+  '    },',
+];
+function zcodeCodingPlanPatched(source) {
+  return source.includes("pool.getAvailableAccount(ZCODE.id, '')");
+}
+function applyZcodeCodingPlanPatch(source) {
+  if (zcodeCodingPlanPatched(source)) return source;
+  if (source.split(ZCODE_READY_BEFORE).length !== 2) throw new Error('ZCode coding-plan patch anchor changed');
+  const eol = source.includes('\r\n') ? '\r\n' : '\n';
+  return source.replace(ZCODE_READY_BEFORE, ZCODE_READY_AFTER.join(eol));
+}
+
 async function gatedBusinessPath(directory, logger) {
   const channelsDir = path.join(directory, 'packages', 'standalone', 'channels');
   const pristine = path.join(channelsDir, 'business.mjs');
@@ -143,10 +170,12 @@ async function gatedBusinessPath(directory, logger) {
   let patched;
   try {
     const source = await fs.readFile(pristine, 'utf8');
-    if (workbuddyConversationPatched(source) && traeUsagePatched(source)) return pristine;
+    if (workbuddyConversationPatched(source) && traeUsagePatched(source) && zcodeCodingPlanPatched(source)) return pristine;
     patched = applyWorkbuddyConversationPatch(source);
     try { patched = applyTraeUsagePatch(patched); }
     catch (error) { warn(`Trae 用量补丁未应用，保留其他渠道适配：${error?.message ?? error}`); }
+    try { patched = applyZcodeCodingPlanPatch(patched); }
+    catch (error) { warn(`ZCode coding-plan 补丁未应用，保留其他渠道适配：${error?.message ?? error}`); }
   } catch (error) {
     warn(`WorkBuddy 会话头补丁未应用，渠道包按原样加载：${error?.message ?? error}`);
     return pristine;
