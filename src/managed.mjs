@@ -134,7 +134,10 @@ export async function createManagedPlugin(input, options = {}) {
           return forwardChat(request, body, { key: current.key });
         } };
       },
-      async usage(auth) {
+      async usage(getAuth) {
+        // Magpie passes its getAuth getter here (same as loader); accept a
+        // plain auth object as well so direct callers keep working.
+        const auth = typeof getAuth === 'function' ? await getAuth() : getAuth;
         checkAuth(auth);
         await runtime.ensure();
         return { plan: 'Our Free Model 一体化；账号积分、用量、签到和请求日志见本机控制台', windows: [] };

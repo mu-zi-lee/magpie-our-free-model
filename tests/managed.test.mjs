@@ -466,3 +466,33 @@ test('a service that cannot start for another reason still fails the listing', a
   const auth = { type: 'api', key: 'managed', metadata: { dataDir } };
   await assert.rejects(plugin.provider.models({ models: {} }, { auth }), /Node/);
 });
+
+test('managed usage resolves the host getAuth getter before validating auth (issue #22)', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-usage-auth-'));
+  const dataDir = path.join(dir, 'data');
+  // A missing runtime Node is used as the marker that auth passed: the usage
+  // call then reaches runtime.ensure() instead of failing checkAuth.
+  const plugin = await createManagedPlugin({ directory: dir }, { dataDir, nodePath: path.join(dir, 'missing-node') });
+  t.after(async () => { await plugin.lifecycle.dispose(); fs.rmSync(dir, { recursive: true, force: true }); });
+  const auth = { type: 'api', key: 'managed', metadata: { dataDir } };
+  const rejectedAuth = /请在 Our Free Model 一体化供应商中重新打开控制台并启用/;
+  // Magpie calls auth.usage(async () => authCopy(key)): the first argument is
+  // the host's getAuth getter, not the resolved auth object.
+  let calls = 0;
+  await assert.rejects(plugin.auth.usage(async () => { calls++; return auth; }), error => {
+    assert.doesNotMatch(error.message, rejectedAuth);
+    assert.equal(error.signIn, undefined);
+    return /Node/.test(error.message);
+  });
+  assert.equal(calls, 1, 'the getter is awaited exactly once');
+  // Passing the resolved auth object still works for direct callers.
+  await assert.rejects(plugin.auth.usage(auth), error => {
+    assert.doesNotMatch(error.message, rejectedAuth);
+    return /Node/.test(error.message);
+  });
+  // A genuinely wrong or expired auth is still refused, directly or via getter.
+  const stale = { ...auth, metadata: { dataDir: path.join(dir, 'other-data') } };
+  for (const arg of [stale, async () => stale]) {
+    await assert.rejects(plugin.auth.usage(arg), error => error.signIn === 'expired' && rejectedAuth.test(error.message));
+  }
+});
